@@ -1,0 +1,7 @@
+body { margin:0; font: 16px system-ui,sans-serif; }
+main { height:100dvh; display:flex; flex-direction:column; --flow-accent:#006759; }
+main > header {display:flex; align-items:center; justify-content:space-between; padding:12px 24px; border-bottom:1px solid #aaa;}
+header h1 {font-size:18px;margin:0}
+.dark, article[data-dark=true] {background:#222;color:#eee}
+article.sample {box-sizing:border-box; min-height:100vh; padding:6vw;}
+.sample h1 {font-size:clamp(30px,6vw,80px)} .sample a {color:inherit}

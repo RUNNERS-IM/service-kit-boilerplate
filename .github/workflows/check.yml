@@ -1,0 +1,32 @@
+name: 흐름판 검사
+on:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 공개 파일 검사
+        shell: bash
+        run: |
+          set +e
+          git grep -IlE 'runners[.]im|[Ww][Aa][Nn][Gg][Jj][Ii][Nn]|[Cc][Aa][Rr][Ee][Hh][Uu][Bb]|[Gg][Oo][Gg][Oo][Dd][Oo][Cc]|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|-----BEGIN .*PRIVATE KEY-----' -- . ':(exclude).github/workflows/check.yml'
+          result=$?
+          test "$result" = 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 타입 검사와 예시 빌드
+        run: |
+          corepack enable
+          ~/git/claude-config/bin/heavy-run --local --name "공용 흐름판 검사" sh -ec 'pnpm install --frozen-lockfile && pnpm -r build && pnpm -r exec tsc --noEmit && git diff --exit-code -- packages/flow/style.css'

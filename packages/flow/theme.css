@@ -1,0 +1,19 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source(none);
+@source "./src";
+@theme inline {
+--color-foreground: var(--flow-text, var(--board-text));
+--color-content-strong: var(--flow-text, var(--board-text));
+--color-brand-deep: var(--flow-text, var(--board-text));
+--color-content-muted: var(--flow-secondary, var(--board-secondary));
+--color-muted-foreground: var(--flow-secondary, var(--board-secondary));
+--color-card: var(--flow-surface, var(--board-surface));
+--color-action-primary-content: var(--flow-surface, var(--board-surface));
+--color-muted: var(--flow-muted, var(--board-muted));
+--color-border: var(--flow-border, var(--board-border));
+--color-action-primary: var(--flow-accent, var(--board-text));
+--color-line-focus: var(--flow-accent, var(--board-text));
+}
+.flow-board { --board-text:#202020; --board-secondary:#555; --board-surface:#fff; --board-muted:#eee; --board-border:#ccc; display:flex; flex-direction:column; height:100%; min-height:0; font-family:var(--flow-font,system-ui,sans-serif); background:var(--flow-surface,var(--board-surface)); color:var(--flow-text,var(--board-text)); }
+.flow-board[data-mode="dark"] { --board-text:#eee; --board-secondary:#bbb; --board-surface:#222; --board-muted:#333; --board-border:#555; }
+@layer base { .flow-board *, .flow-board *::before, .flow-board *::after {box-sizing:border-box;border-width:0;border-style:solid} .flow-board :where(h2,p,button) {margin:0} .flow-board button {font:inherit;color:inherit;background:transparent;cursor:pointer;padding:0} .flow-board a {color:inherit} }

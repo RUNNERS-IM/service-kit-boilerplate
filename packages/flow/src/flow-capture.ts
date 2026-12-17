@@ -1,0 +1,123 @@
+export class Stopped extends Error {}
+
+export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export const fileName = (s: string) => s.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
+
+export async function openTab() {
+  const media = navigator.mediaDevices;
+  if (!media?.getDisplayMedia) return null;
+  const dpr = devicePixelRatio || 1;
+  const stream = await media.getDisplayMedia({
+    video: { displaySurface: "browser", cursor: "never", width: { ideal: innerWidth * dpr }, height: { ideal: innerHeight * dpr }, frameRate: { ideal: 30 } },
+    audio: false,
+    preferCurrentTab: true,
+    selfBrowserSurface: "include",
+    surfaceSwitching: "exclude",
+  } as DisplayMediaStreamOptions);
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.srcObject = stream;
+  try {
+    await video.play();
+  } catch (error) {
+    stream.getTracks().forEach(track => track.stop());
+    throw error;
+  }
+  return { stream, video };
+}
+
+function nextFrame(video: HTMLVideoElement) {
+  return new Promise<void>((done) => {
+    const t = setTimeout(done, 400);
+    const v = video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+    v.requestVideoFrameCallback?.(() => {
+      clearTimeout(t);
+      done();
+    });
+  });
+}
+
+const probe = typeof document === "undefined" ? null : document.createElement("canvas");
+function sample(video: HTMLVideoElement, x: number, y: number, w: number, h: number) {
+  if (!probe) return "";
+  probe.width = 32;
+  probe.height = 64;
+  const g = probe.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(video, x, y, w, h, 0, 0, 32, 64);
+  return Array.from(g.getImageData(0, 0, 32, 64).data, (v) => v >> 3).join(",");
+}
+
+export async function shootCard(card: HTMLElement, board: HTMLElement, video: HTMLVideoElement, bottom: () => number, stopped: () => boolean, fresh = true) {
+  const place = (row: number) => {
+    const b = board.getBoundingClientRect();
+    const r = card.getBoundingClientRect();
+    board.scrollBy(r.left - b.left - 12, r.top - b.top - 12 + row);
+  };
+  const check = () => {
+    if (stopped()) throw new Stopped();
+  };
+  place(0);
+
+  const start = Date.now();
+  while (card.querySelector("[data-skeleton]") && Date.now() - start < 12000) {
+    check();
+    await wait(200);
+  }
+
+  await wait(1500);
+  if (fresh) {
+    for (let row = 0; row < card.getBoundingClientRect().height; row += board.clientHeight * 0.8) {
+      check();
+      place(row);
+      await wait(400);
+    }
+    await wait(1000);
+  }
+  check();
+  const first = card.getBoundingClientRect();
+  const w = first.width;
+  const h = first.height;
+  const s = video.videoWidth / innerWidth;
+
+  const k = Math.min(1, Math.sqrt(16e6 / (w * s * h * s)), 32000 / (h * s));
+  const out = document.createElement("canvas");
+  out.width = Math.round(w * s * k);
+  out.height = Math.round(h * s * k);
+  const g = out.getContext("2d")!;
+  let covered = 0;
+  while (covered < h - 0.5) {
+    check();
+    place(covered);
+    await wait(250);
+    await nextFrame(video);
+    const b = board.getBoundingClientRect();
+    const r = card.getBoundingClientRect();
+    const sc = video.videoWidth / innerWidth;
+    const top = Math.max(r.top + covered, b.top);
+    const end = Math.min(r.bottom, b.bottom, bottom());
+    if (end - top < 1) break;
+
+    let last = "";
+    for (let i = 0; i < (fresh ? 3 : 2); i++) {
+      const now = sample(video, r.left * sc, top * sc, w * sc, (end - top) * sc);
+      if (now === last) break;
+      last = now;
+      await wait(700);
+      await nextFrame(video);
+    }
+    g.drawImage(video, r.left * sc, top * sc, w * sc, (end - top) * sc, 0, (top - r.top) * s * k, w * s * k, (end - top) * s * k);
+    covered = end - r.top;
+  }
+  return await new Promise<Blob>((done, fail) => out.toBlob((b) => (b ? done(b) : fail(new Error("png"))), "image/png"));
+}
+
+export function save(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
