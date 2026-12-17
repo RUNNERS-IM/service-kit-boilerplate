@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
-    runs-on: [self-hosted, macOS, ARM64]
-    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,4 +29,7 @@ jobs:
       - name: 타입 검사와 예시 빌드
         run: |
           corepack enable
-          ~/git/claude-config/bin/heavy-run --local --name "공용 흐름판 검사" sh -ec 'pnpm install --frozen-lockfile && pnpm -r build && pnpm -r exec tsc --noEmit && git diff --exit-code -- packages/flow/style.css'
+          pnpm install --frozen-lockfile
+          pnpm -r build
+          pnpm -r exec tsc --noEmit
+          git diff --exit-code -- packages/flow/style.css
