@@ -324,7 +324,7 @@ export function Canvas({ lane }: { lane: Lane }) {
     <button key={t + p.url} type="button" className="group w-max text-left focus-visible:outline-2 focus-visible:outline-line-focus" title={`${t} ${labels.inTab}`} onClick={() => open(t, p.url)}>
       <div className="overflow-hidden rounded-lg border border-border bg-card group-hover:border-action-primary" style={{ width: thumbW, height: (first * thumbW) / width }}>
         <div style={{ width, zoom: thumbW / width }}>
-          <Shot s={p} width={width} scale={thumbW / width} />
+          <Shot s={p} width={width} scale={thumbW / width} minHeight={first} />
         </div>
       </div>
       <span className="mt-1.5 block text-xs leading-4 font-semibold text-foreground group-hover:underline" style={{ width: thumbW }}>{p.name}</span>

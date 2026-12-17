@@ -5,3 +5,19 @@ header h1 {font-size:18px;margin:0}
 .dark, article[data-dark=true] {background:#222;color:#eee}
 article.sample {box-sizing:border-box; min-height:100vh; padding:6vw;}
 .sample h1 {font-size:clamp(30px,6vw,80px)} .sample a {color:inherit}
+
+main { --flow-surface:#fff; --flow-text:#202020; --flow-border:#ccc; --flow-muted:#eee; }
+main.dark { --flow-surface:#222; --flow-text:#eee; --flow-border:#555; --flow-muted:#333; }
+header button {
+  min-height:36px;
+  padding:0 14px;
+  border:1px solid var(--flow-border);
+  border-radius:999px;
+  background:var(--flow-surface);
+  color:var(--flow-text);
+  font:inherit;
+  font-size:14px;
+  cursor:pointer;
+}
+header button:hover { background:var(--flow-muted); }
+header button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }

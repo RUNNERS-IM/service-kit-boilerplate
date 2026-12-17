@@ -31,7 +31,7 @@ function ShotSkeleton() {
 
 const WAIT = 10000;
 
-export function Shot({ s, width, scale, live = false }: { s: Screen; width: number; scale: number; live?: boolean }) {
+export function Shot({ s, width, scale, minHeight = 0, live = false }: { s: Screen; width: number; scale: number; minHeight?: number; live?: boolean }) {
   const { mode, labels } = useContext(Settings);
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -42,7 +42,7 @@ export function Shot({ s, width, scale, live = false }: { s: Screen; width: numb
 
   const [seen, setSeen] = useState("");
   const src = mode && typeof document !== "undefined" ? withMode(s.url, mode) : "";
-  const height = s.h ?? (told?.width === width ? told.h : 800);
+  const height = Math.max(minHeight, s.h ?? (told?.width === width ? told.h : 800));
   useEffect(() => {
     if (!host.current) return;
     const observer = new IntersectionObserver(
