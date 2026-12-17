@@ -246,7 +246,9 @@ export function Canvas({ lane }: { lane: Lane }) {
       const now = new Date();
       const day = String(now.getMonth() + 1).padStart(2, "0") + String(now.getDate()).padStart(2, "0");
       const device = devices.find(([w]) => w === width)?.[1] ?? "pc";
-      save(makeZip(files), `${fileName(lane.title)}-${labels[device]}-${mode}-${day}.zip`);
+      const parts = { title: lane.title, device: labels[device], mode: mode === "dark" ? labels.dark : labels.light, day };
+      const name = labels.archiveName.replace(/\{(title|device|mode|day)\}/g, (_, key: keyof typeof parts) => parts[key]);
+      save(makeZip(files), fileName(name));
     } catch (e) {
       if (!(e instanceof Stopped)) setNotice(e instanceof Error && e.message === labels.wrongTab ? e.message : labels.retry);
     } finally {

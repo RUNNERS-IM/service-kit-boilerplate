@@ -1,6 +1,9 @@
 import { createContext } from "react";
 
 export const defaultLabels = {
+  "dark": "dark",
+  "light": "light",
+  "archiveName": "{title}-{device}-{mode}-{day}.zip",
   "overview": "한눈에 보기",
   "address": "전체 보기",
   "denied": "탭 공유를 시작하지 못했습니다. 내려받기를 다시 누르고 현재 탭을 선택해 주세요.",
@@ -31,4 +34,11 @@ export const defaultLabels = {
   "previewFailed": "미리보기를 표시할 수 없습니다",
   "openWindow": "새 창에서 열기"
 };
-export const Settings = createContext<{labels: typeof defaultLabels; mode: "light" | "dark" | null}>({labels: defaultLabels, mode: null});
+type HeightTable = Record<string, Record<string, number>>;
+export interface PreviewOptions {
+  measuredHeights?: HeightTable;
+  windowHeights?: HeightTable;
+  heightMessage?: string;
+  allowedHostSuffix?: string;
+}
+export const Settings = createContext<{labels: typeof defaultLabels; mode: "light" | "dark" | null; preview?: PreviewOptions}>({labels: defaultLabels, mode: null});

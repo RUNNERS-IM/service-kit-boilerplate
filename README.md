@@ -50,6 +50,14 @@ export default function Page() {
 
 감싸는 요소에 `--flow-accent`, `--flow-surface`, `--flow-text`, `--flow-font`를 지정하면 색과 글꼴이 바뀝니다. 기본값은 무채색입니다. 상위 요소의 `.dark` 클래스 또는 `mode="dark"`로 어두운 화면을 선택합니다. 카드 안 페이지에도 `?mode=dark` 또는 `?mode=light`가 전달되며 해당 페이지가 직접 밝기를 적용합니다. 바꿀 수 있는 단추와 안내 문구는 `defaultLabels`에 모여 있습니다.
 
+npm에서는 같은 저장소의 커밋 압축 파일을 설치할 수 있습니다. 아래의 `COMMIT`을 사용할 커밋 전체 번호로 바꾸세요.
+
+```sh
+npm install '@runners/flow@https://codeload.github.com/RUNNERS-IM/service-kit-boilerplate/tar.gz/COMMIT'
+```
+
+`preview`로 카드 높이를 조절할 수 있습니다. `windowHeights`와 `measuredHeights`는 주소별·기기 폭별 픽셀 높이 표입니다. 팝업 높이, 화면 표의 고정 높이, 카드가 보낸 높이, 미리 측정한 높이 순서로 적용합니다. 카드가 다른 이름으로 높이를 알리면 `heightMessage`에 그 이름을 지정합니다. `allowedHostSuffix`로 미리보기를 허용할 호스트의 끝부분을 제한할 수 있습니다.
+
 ## 내려받기
 
 단추를 누르고 브라우저에서 현재 흐름판 탭을 공유하세요. 흐름판은 각 탭의 카드를 차례로 찍고, 긴 카드는 아래로 이동하며 사진을 이어 붙입니다. 탭별 폴더에 PNG 사진을 담은 ZIP 파일 한 개가 저장됩니다. 촬영 중 같은 단추를 다시 누르면 중단합니다. 탭 공유를 취소한 경우 단추를 다시 누르세요. 탭 공유가 가능한 데스크톱 브라우저와 HTTPS 또는 localhost가 필요합니다.

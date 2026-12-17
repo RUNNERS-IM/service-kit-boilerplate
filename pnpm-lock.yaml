@@ -6,7 +6,17 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    dependencies:
+      lucide-react:
+        specifier: ^1.67.0
+        version: 1.93.0(@types/react@19.3.4)(react@19.3.0)
+      react:
+        specifier: '>=19'
+        version: 19.3.0
+      react-dom:
+        specifier: '>=19'
+        version: 19.3.0(react@19.3.0)
 
   apps/example:
     dependencies:

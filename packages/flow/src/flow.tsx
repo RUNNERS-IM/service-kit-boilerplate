@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Canvas } from "./canvas";
-import { Settings, defaultLabels } from "./settings";
+import { Settings, defaultLabels, type PreviewOptions } from "./settings";
 import type { Lane } from "./types";
 
-export function FlowCanvas({ lane, labels, mode }: {
+export function FlowCanvas({ lane, labels, mode, preview }: {
   lane: Lane;
+  preview?: PreviewOptions;
   labels?: Partial<typeof defaultLabels>;
   mode?: "light" | "dark";
 }) {
@@ -21,7 +22,7 @@ export function FlowCanvas({ lane, labels, mode }: {
     return () => observer.disconnect();
   }, [mode]);
   return <div className="flow-board" ref={root} data-mode={mode ?? inherited}>
-    <Settings.Provider value={{ labels: { ...defaultLabels, ...labels }, mode: mode ?? inherited }}>
+    <Settings.Provider value={{ labels: { ...defaultLabels, ...labels }, preview, mode: mode ?? inherited }}>
       <Canvas key={lane.brand + ":" + lane.tab} lane={lane} />
     </Settings.Provider>
   </div>;

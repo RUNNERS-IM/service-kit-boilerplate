@@ -32,7 +32,7 @@ function ShotSkeleton() {
 const WAIT = 10000;
 
 export function Shot({ s, width, scale, minHeight = 0, live = false }: { s: Screen; width: number; scale: number; minHeight?: number; live?: boolean }) {
-  const { mode, labels } = useContext(Settings);
+  const { mode, labels, preview } = useContext(Settings);
   const host = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [near, setNear] = useState(false);
@@ -42,7 +42,11 @@ export function Shot({ s, width, scale, minHeight = 0, live = false }: { s: Scre
 
   const [seen, setSeen] = useState("");
   const src = mode && typeof document !== "undefined" ? withMode(s.url, mode) : "";
-  const height = Math.max(minHeight, s.h ?? (told?.width === width ? told.h : 800));
+  const key = s.url.split("#")[0];
+  const measured = preview?.measuredHeights?.[key];
+  const height = Math.max(minHeight, preview?.windowHeights?.[key]?.[width] ?? s.h
+    ?? (told?.width === width ? told.h : undefined) ?? measured?.[width] ?? measured?.[1280] ?? 800);
+  const allowed = !src || !preview?.allowedHostSuffix || new URL(src).hostname.endsWith(preview.allowedHostSuffix);
   useEffect(() => {
     if (!host.current) return;
     const observer = new IntersectionObserver(
@@ -61,14 +65,14 @@ export function Shot({ s, width, scale, minHeight = 0, live = false }: { s: Scre
     const listen = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow) return;
       const d = e.data as { type?: string; h?: number };
-      if (d?.type === "flow-embed-height" && typeof d.h === "number" && d.h > 200) {
+      if (d?.type === (preview?.heightMessage ?? "flow-embed-height") && typeof d.h === "number" && d.h > 200) {
         setTold({ width, h: Math.ceil(d.h) });
         setSeen(src);
       }
     };
     addEventListener("message", listen);
     return () => removeEventListener("message", listen);
-  }, [width, src]);
+  }, [width, src, preview?.heightMessage]);
   useEffect(() => {
     if (!near || !src || loaded === src) return;
     const t = setTimeout(() => setFailed(src), WAIT);
@@ -77,7 +81,7 @@ export function Shot({ s, width, scale, minHeight = 0, live = false }: { s: Scre
   return (
     <div ref={host} className="relative overflow-clip rounded-md bg-muted" style={{ height }}>
       {failed !== src && loaded !== src && seen !== src || !src ? <ShotSkeleton /> : null}
-      {near && src && (failed === src ? (
+      {near && src && (failed === src || !allowed ? (
         <p className="p-6 text-base text-content-muted">
           {labels.previewFailed} ·{" "}
           <a className="font-semibold text-brand-deep underline" href={s.url} target="_blank" rel="noreferrer">{labels.openWindow}</a>
