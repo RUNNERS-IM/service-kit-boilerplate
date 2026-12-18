@@ -87,28 +87,49 @@ export async function shootCard(card: HTMLElement, board: HTMLElement, video: HT
   out.height = Math.round(h * s * k);
   const g = out.getContext("2d")!;
   let covered = 0;
-  while (covered < h - 0.5) {
-    check();
-    place(covered);
-    await wait(250);
-    await nextFrame(video);
+  function band() {
     const b = board.getBoundingClientRect();
     const r = card.getBoundingClientRect();
     const sc = video.videoWidth / innerWidth;
-    const top = Math.max(r.top + covered, b.top);
+    const top = r.top + covered;
     const end = Math.min(r.bottom, b.bottom, bottom());
-    if (end - top < 1) break;
-
-    let last = "";
-    for (let i = 0; i < (fresh ? 3 : 2); i++) {
-      const now = sample(video, r.left * sc, top * sc, w * sc, (end - top) * sc);
-      if (now === last) break;
-      last = now;
-      await wait(700);
+    const x = r.left * sc;
+    const y = top * sc;
+    const width = w * sc;
+    const height = (end - top) * sc;
+    const fitsAcross = r.width > b.width ||
+      (r.left >= b.left - 0.5 && r.right <= b.right + 0.5 && x >= 0 && x + width <= video.videoWidth);
+    if (!fitsAcross || sc <= 0 || top < b.top - 0.5 || height <= 0 || y < 0 || end * sc > video.videoHeight) return null;
+    return { x, y, width, height, length: end - top };
+  }
+  while (covered < h - 0.5) {
+    let drawn = false;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      check();
+      place(covered);
+      await wait(250);
       await nextFrame(video);
+      const area = band();
+      if (!area) continue;
+      let last = "";
+      for (let i = 0; i < (fresh ? 3 : 2); i++) {
+        const now = sample(video, area.x, area.y, area.width, area.height);
+        if (now === last) break;
+        last = now;
+        await wait(700);
+        await nextFrame(video);
+      }
+      check();
+      const current = band();
+      if (!current || current.x !== area.x || current.y !== area.y ||
+          current.width !== area.width || current.height !== area.height) continue;
+      g.drawImage(video, current.x, current.y, current.width, current.height,
+        0, covered * s * k, w * s * k, current.length * s * k);
+      covered += current.length;
+      drawn = true;
+      break;
     }
-    g.drawImage(video, r.left * sc, top * sc, w * sc, (end - top) * sc, 0, (top - r.top) * s * k, w * s * k, (end - top) * s * k);
-    covered = end - r.top;
+    if (!drawn) throw new Error("사진에 담을 구간이 화면 안에 들어오지 않았어요.");
   }
   return await new Promise<Blob>((done, fail) => out.toBlob((b) => (b ? done(b) : fail(new Error("png"))), "image/png"));
 }
