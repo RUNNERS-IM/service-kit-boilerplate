@@ -56,6 +56,8 @@ npm에서는 같은 저장소의 커밋 압축 파일을 설치할 수 있습니
 npm install '@runners/flow@https://codeload.github.com/RUNNERS-IM/service-kit-boilerplate/tar.gz/COMMIT'
 ```
 
+`branchLayout="below"`를 주면 갈래 카드를 원래 카드 아래 한 줄에 가로로 나란히 놓고, 갈래마다 위에서 내려오는 화살표로 잇습니다. 주지 않으면 갈래마다 줄을 바꿔 왼쪽에서 오른쪽 화살표로 잇습니다.
+
 `preview`로 카드 높이를 조절할 수 있습니다. `windowHeights`와 `measuredHeights`는 주소별·기기 폭별 픽셀 높이 표입니다. 팝업 높이, 화면 표의 고정 높이, 카드가 보낸 높이, 미리 측정한 높이 순서로 적용합니다. 카드가 다른 이름으로 높이를 알리면 `heightMessage`에 그 이름을 지정합니다. `allowedHostSuffix`로 미리보기를 허용할 호스트의 끝부분을 제한할 수 있습니다.
 
 ## 내려받기

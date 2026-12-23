@@ -41,4 +41,6 @@ export interface PreviewOptions {
   heightMessage?: string;
   allowedHostSuffix?: string;
 }
-export const Settings = createContext<{labels: typeof defaultLabels; mode: "light" | "dark" | null; preview?: PreviewOptions}>({labels: defaultLabels, mode: null});
+/** 갈래 카드 놓는 법. side: 원래 카드 아래 줄마다 왼쪽에서 오른쪽 화살표로(기본). below: 원래 카드 아래 한 줄에 가로로 나란히, 갈래마다 위에서 내려오는 화살표로 */
+export type BranchLayout = "side" | "below";
+export const Settings = createContext<{labels: typeof defaultLabels; mode: "light" | "dark" | null; preview?: PreviewOptions; branchLayout?: BranchLayout}>({labels: defaultLabels, mode: null});

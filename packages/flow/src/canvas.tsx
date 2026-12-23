@@ -54,7 +54,8 @@ function Address({ url }: { url: string }) {
 }
 
 export function Canvas({ lane }: { lane: Lane }) {
-  const { labels, mode } = useContext(Settings);
+  const { labels, mode, branchLayout } = useContext(Settings);
+  const below = branchLayout === "below";
   const OVERVIEW = labels.overview;
 
   const [picked, pick] = useState(OVERVIEW);
@@ -287,6 +288,20 @@ export function Canvas({ lane }: { lane: Lane }) {
     );
   };
 
+  /* 아래로 내려오는 화살표: 갈래 카드를 원래 카드 아래에 가로로 놓을 때, 갈래마다 첫 카드 위에 둔다 */
+  const down = (via?: string, from?: string) => (
+    <div className="flex max-w-[360px] items-stretch gap-2 pb-2 pl-6 text-left" aria-hidden={!via && !from}>
+      <span className="flex shrink-0 flex-col items-center text-muted-foreground" aria-hidden>
+        <span className="min-h-6 w-px flex-1 bg-current" />
+        <span className="size-0 border-x-[5px] border-t-[7px] border-x-transparent border-t-current" />
+      </span>
+      <span className="flex flex-col justify-center gap-1 py-1">
+        {from && <span className="text-xs leading-4 font-semibold text-balance break-keep text-foreground">「{from}」{labels.from}</span>}
+        {via && <span className="text-xs leading-4 text-balance break-keep text-muted-foreground">{via}</span>}
+      </span>
+    </div>
+  );
+
   const arrow = (via?: string, from?: string) => (
     <div className="flex w-[136px] shrink-0 flex-col items-center gap-1 self-start px-1 pt-24 text-center" aria-hidden={!via && !from}>
       {from && <span className="text-xs leading-4 font-semibold text-balance break-keep text-foreground">「{from}」{labels.from}</span>}
@@ -442,7 +457,31 @@ export function Canvas({ lane }: { lane: Lane }) {
                 {i > 0 && (c.card.alone ? <div className="w-6 shrink-0" aria-hidden /> : arrow(c.card.via))}
                 <div className="flex shrink-0 flex-col items-start gap-10">
                   {card(c.card)}
-                  {c.rows.map((r) => (
+                  {below && c.rows.length > 0 ? (
+                    <div className="flex items-start gap-10">
+                      {c.rows.map((r) => (
+                        <div key={r.key} className="flex shrink-0 flex-col items-start">
+                          {down(r.cards[0].via, r.from.name)}
+                          <div className="flex items-start">
+                            {r.cards.map((p, j) => (
+                              <Fragment key={p.url}>
+                                {j > 0 && (p.alone ? <div className="w-6 shrink-0" aria-hidden /> : arrow(p.via))}
+                                {card(p)}
+                              </Fragment>
+                            ))}
+                            {r.to && (
+                              <>
+                                {arrow(r.toVia)}
+                                <button type="button" className="mt-[88px] shrink-0 rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold hover:border-action-primary focus-visible:outline-2 focus-visible:outline-line-focus" onClick={() => setGoal(r.to!.url)}>
+                                  「{r.to.name}」 {labels.to}
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : c.rows.map((r) => (
                     <div key={r.key} className="flex items-start">
                       {r.cards.map((p, j) => (
                         <Fragment key={p.url}>
