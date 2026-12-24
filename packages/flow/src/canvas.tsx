@@ -101,9 +101,10 @@ export function Canvas({ lane }: { lane: Lane }) {
   const board = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   /* branchLayout="below": 갈래 묶음은 큰 길 칸의 폭을 넓히지 않게 판 안에 따로 놓는다.
-     자기 카드 바로 아래에서 시작하고, 오른쪽 카드 · 앞 묶음이 그 자리를 가로막을 때만 그 아래로 내린다.
+     갈래 줄은 위아래로 쌓아 묶음 폭을 카드 한 줄로 줄이고, 자기 카드 아래와 바로 오른쪽 칸 아래 중 더 위에 놓는다.
+     자기 카드가 쪽 전체 높이라 아주 길면 옆 칸 아래로 가서, 자기 카드 오른쪽 옆에서 꺾인 선으로 잇는다(키 큰 카드 끝까지 내려가 생기던 빈 자리를 없앰).
      카드 키가 바뀌면(미리보기가 늦게 뜸) 다시 잰다 */
-  const [spots, setSpots] = useState<Record<string, { left: number; top: number; from: number }>>({});
+  const [spots, setSpots] = useState<Record<string, { left: number; top: number; from: number; side: number; trunk: number; stack: boolean }>>({});
   const [extent, setExtent] = useState({ w: 0, h: 0 });
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [width, setWidth] = useState(1280);
@@ -120,19 +121,14 @@ export function Canvas({ lane }: { lane: Lane }) {
     const box = (e: HTMLElement) => ({ l: e.offsetLeft, t: e.offsetTop, r: e.offsetLeft + e.offsetWidth, b: e.offsetTop + e.offsetHeight });
     function place() {
       if (!row) return;
-      const cols = new Map([...row.querySelectorAll<HTMLElement>(":scope > [data-col]")].map((e) => [e.dataset.col!, e]));
-      const taken = [...cols.values()].map(box);
-      const next: Record<string, { left: number; top: number; from: number }> = {};
+      const list = [...row.querySelectorAll<HTMLElement>(":scope > [data-col]")];
+      const cols = new Map(list.map((e) => [e.dataset.col!, e]));
+      const taken = list.map(box);
+      const next: Record<string, { left: number; top: number; from: number; side: number; trunk: number; stack: boolean }> = {};
       let w = 0;
       let h = 0;
-      for (const g of row.querySelectorAll<HTMLElement>(":scope > [data-grp]")) {
-        const c = cols.get(g.dataset.grp!);
-        if (!c) continue;
-        const own = box(c);
-        const left = own.l;
-        const right = left + g.offsetWidth;
-        const tall = g.offsetHeight;
-        let top = own.b + GAP;
+      const clear = (from: number, left: number, right: number, tall: number) => {
+        let top = from;
         for (let moved = true; moved; ) {
           moved = false;
           for (const o of taken) {
@@ -142,10 +138,38 @@ export function Canvas({ lane }: { lane: Lane }) {
             }
           }
         }
-        next[g.dataset.grp!] = { left, top, from: own.b };
-        taken.push({ l: left, t: top, r: right, b: top + tall });
-        w = Math.max(w, right);
-        h = Math.max(h, top + tall);
+        return top;
+      };
+      for (const g of row.querySelectorAll<HTMLElement>(":scope > [data-grp]")) {
+        const c = cols.get(g.dataset.grp!);
+        if (!c) continue;
+        const own = box(c);
+        const rows = [...g.querySelectorAll<HTMLElement>(":scope > [data-row]")].map((e) => ({ w: e.offsetWidth, h: e.offsetHeight }));
+        if (!rows.length) continue;
+        const after = list[list.indexOf(c) + 1];
+        /* 줄을 옆으로 늘어놓기(줄 사이 136 = 큰 길 화살표 폭이라 카드가 큰 길 칸에 맞음) · 위아래로 쌓기 둘 중, 자기 카드 아래 · 바로 오른쪽 칸 아래 중에서 묶음 끝이 가장 위에 오는 자리를 고른다 */
+        let best: { left: number; top: number; side: number; stack: boolean; width: number; tall: number; end: number } | null = null;
+        for (const stack of rows.length > 1 ? [false, true] : [false]) {
+          const width = stack ? Math.max(...rows.map((r) => r.w)) : rows.reduce((n, r) => n + r.w, 0) + 136 * (rows.length - 1);
+          const tall = stack ? rows.reduce((n, r) => n + r.h, 0) + GAP * (rows.length - 1) : Math.max(...rows.map((r) => r.h));
+          const top = clear(own.b + GAP, own.l, own.l + width, tall);
+          const options = [{ left: own.l, top, side: 0 }];
+          if (after) {
+            const t2 = clear(GAP, own.r, after.offsetLeft + width, tall);
+            /* 옆 칸 아래로는 자기 카드가 그보다 길고, 400 넘게 위로 올라갈 때만 간다(조금 올리자고 옆 칸 갈래 자리를 뺏지 않게) */
+            if (t2 < own.b && t2 + 400 < top) options.push({ left: after.offsetLeft, top: t2, side: own.r });
+          }
+          for (const o of options) {
+            const end = o.top + tall;
+            if (!best || end < best.end - 1) best = { ...o, stack, width, tall, end };
+          }
+        }
+        const b = best!;
+        const trunk = b.stack ? b.tall - rows[rows.length - 1].h : 0;
+        next[g.dataset.grp!] = { left: b.left, top: b.top, from: own.b, side: b.side, trunk, stack: b.stack };
+        taken.push({ l: b.side || b.left, t: b.top, r: b.left + b.width, b: b.end });
+        w = Math.max(w, b.left + b.width);
+        h = Math.max(h, b.end);
       }
       setSpots((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
       setExtent((old) => (old.w === w && old.h === h ? old : { w, h }));
@@ -506,14 +530,21 @@ export function Canvas({ lane }: { lane: Lane }) {
                 {below && <div data-col={c.card.url} className="flex shrink-0 flex-col items-start">{card(c.card)}</div>}
                 {below && c.rows.length > 0 && (
                   <>
-                    {spots[c.card.url] && (
-                      <span className="absolute w-px bg-current text-muted-foreground" aria-hidden
-                        style={{ left: spots[c.card.url].left + 28.5, top: spots[c.card.url].from, height: spots[c.card.url].top - spots[c.card.url].from }} />
-                    )}
-                    <div data-grp={c.card.url} className="absolute flex items-start gap-10"
-                      style={spots[c.card.url] ? { left: spots[c.card.url].left, top: spots[c.card.url].top } : { left: 0, top: 0, visibility: "hidden" }}>
+                    {spots[c.card.url] && (() => {
+                      const s = spots[c.card.url];
+                      const x = s.left + 28.5;
+                      const y = s.side ? s.top : s.from;
+                      return (
+                        <>
+                          {s.side > 0 && <span className="absolute h-px bg-current text-muted-foreground" aria-hidden style={{ left: s.side, top: s.top, width: x - s.side + 0.5 }} />}
+                          <span className="absolute w-px bg-current text-muted-foreground" aria-hidden style={{ left: x, top: y, height: s.top + s.trunk - y }} />
+                        </>
+                      );
+                    })()}
+                    <div data-grp={c.card.url} className={spots[c.card.url]?.stack ? "absolute flex flex-col items-start gap-10" : "absolute flex items-start"}
+                      style={{ ...(spots[c.card.url] ? { left: spots[c.card.url].left, top: spots[c.card.url].top } : { left: 0, top: 0, visibility: "hidden" as const }), ...(spots[c.card.url]?.stack ? {} : { columnGap: 136 }) }}>
                       {c.rows.map((r) => (
-                        <div key={r.key} className="flex shrink-0 flex-col items-start">
+                        <div key={r.key} data-row className="flex shrink-0 flex-col items-start">
                           {down(r.cards[0].via, r.from.name)}
                           <div className="flex items-start">
                             {r.cards.map((p, j) => (
