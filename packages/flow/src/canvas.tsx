@@ -100,6 +100,11 @@ export function Canvas({ lane }: { lane: Lane }) {
   }, []);
   const board = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
+  /* branchLayout="below": 갈래 묶음은 큰 길 칸의 폭을 넓히지 않게 판 안에 따로 놓는다.
+     자기 카드 바로 아래에서 시작하고, 오른쪽 카드 · 앞 묶음이 그 자리를 가로막을 때만 그 아래로 내린다.
+     카드 키가 바뀌면(미리보기가 늦게 뜸) 다시 잰다 */
+  const [spots, setSpots] = useState<Record<string, { left: number; top: number; from: number }>>({});
+  const [extent, setExtent] = useState({ w: 0, h: 0 });
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const [width, setWidth] = useState(1280);
   const [zoom, setZoom] = useState(MIN);
@@ -107,6 +112,49 @@ export function Canvas({ lane }: { lane: Lane }) {
   const pinch = useRef({ distance: 0, zoom: MIN });
   const [fitting, setFitting] = useState(false);
   const [fitScale, setFitScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const row = strip.current;
+    if (!below || !row) return;
+    const GAP = 40;
+    const box = (e: HTMLElement) => ({ l: e.offsetLeft, t: e.offsetTop, r: e.offsetLeft + e.offsetWidth, b: e.offsetTop + e.offsetHeight });
+    function place() {
+      if (!row) return;
+      const cols = new Map([...row.querySelectorAll<HTMLElement>(":scope > [data-col]")].map((e) => [e.dataset.col!, e]));
+      const taken = [...cols.values()].map(box);
+      const next: Record<string, { left: number; top: number; from: number }> = {};
+      let w = 0;
+      let h = 0;
+      for (const g of row.querySelectorAll<HTMLElement>(":scope > [data-grp]")) {
+        const c = cols.get(g.dataset.grp!);
+        if (!c) continue;
+        const own = box(c);
+        const left = own.l;
+        const right = left + g.offsetWidth;
+        const tall = g.offsetHeight;
+        let top = own.b + GAP;
+        for (let moved = true; moved; ) {
+          moved = false;
+          for (const o of taken) {
+            if (o.l < right && o.r > left && o.t < top + tall && o.b + GAP > top) {
+              top = o.b + GAP;
+              moved = true;
+            }
+          }
+        }
+        next[g.dataset.grp!] = { left, top, from: own.b };
+        taken.push({ l: left, t: top, r: right, b: top + tall });
+        w = Math.max(w, right);
+        h = Math.max(h, top + tall);
+      }
+      setSpots((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+      setExtent((old) => (old.w === w && old.h === h ? old : { w, h }));
+    }
+    place();
+    const observer = new ResizeObserver(place);
+    row.querySelectorAll<HTMLElement>(":scope > [data-col], :scope > [data-grp]").forEach((e) => observer.observe(e));
+    return () => observer.disconnect();
+  }, [below, picked, width]);
 
   useLayoutEffect(() => {
     const el = board.current;
@@ -451,14 +499,19 @@ export function Canvas({ lane }: { lane: Lane }) {
       >
         {tab ? (
 
-          <div ref={strip} data-flow={tab.name} style={{ zoom: scale }} className="flex w-max items-start p-3">
+          <div ref={strip} data-flow={tab.name} style={{ zoom: scale, ...(below ? { minWidth: extent.w + 12, minHeight: extent.h + 12 } : {}) }} className="relative flex w-max items-start p-3">
             {layoutOf(tab, width).map((c, i) => (
               <Fragment key={tab.name + c.card.url}>
                 {i > 0 && (c.card.alone ? <div className="w-6 shrink-0" aria-hidden /> : arrow(c.card.via))}
-                <div className="flex shrink-0 flex-col items-start gap-10">
-                  {card(c.card)}
-                  {below && c.rows.length > 0 ? (
-                    <div className="flex items-start gap-10">
+                {below && <div data-col={c.card.url} className="flex shrink-0 flex-col items-start">{card(c.card)}</div>}
+                {below && c.rows.length > 0 && (
+                  <>
+                    {spots[c.card.url] && (
+                      <span className="absolute w-px bg-current text-muted-foreground" aria-hidden
+                        style={{ left: spots[c.card.url].left + 28.5, top: spots[c.card.url].from, height: spots[c.card.url].top - spots[c.card.url].from }} />
+                    )}
+                    <div data-grp={c.card.url} className="absolute flex items-start gap-10"
+                      style={spots[c.card.url] ? { left: spots[c.card.url].left, top: spots[c.card.url].top } : { left: 0, top: 0, visibility: "hidden" }}>
                       {c.rows.map((r) => (
                         <div key={r.key} className="flex shrink-0 flex-col items-start">
                           {down(r.cards[0].via, r.from.name)}
@@ -481,7 +534,11 @@ export function Canvas({ lane }: { lane: Lane }) {
                         </div>
                       ))}
                     </div>
-                  ) : c.rows.map((r) => (
+                  </>
+                )}
+                {!below && <div className="flex shrink-0 flex-col items-start gap-10">
+                  {card(c.card)}
+                  {c.rows.map((r) => (
                     <div key={r.key} className="flex items-start">
                       {r.cards.map((p, j) => (
                         <Fragment key={p.url}>
@@ -499,7 +556,7 @@ export function Canvas({ lane }: { lane: Lane }) {
                       )}
                     </div>
                   ))}
-                </div>
+                </div>}
               </Fragment>
             ))}
           </div>
