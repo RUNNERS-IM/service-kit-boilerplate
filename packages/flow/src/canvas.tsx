@@ -553,15 +553,16 @@ export function Canvas({ lane }: { lane: Lane }) {
                                 {card(p)}
                               </Fragment>
                             ))}
-                            {r.to && (
-                              <>
-                                {arrow(r.toVia)}
-                                <button type="button" className="mt-[88px] shrink-0 rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold hover:border-action-primary focus-visible:outline-2 focus-visible:outline-line-focus" onClick={() => setGoal(r.to!.url)}>
-                                  「{r.to.name}」 {labels.to}
-                                </button>
-                              </>
-                            )}
                           </div>
+                          {/* 「다음 쪽으로」 단추는 카드 오른쪽이 아니라 아래에 둔다: 오른쪽에 두면 줄 폭이 카드보다 넓어져 옆 큰 길 칸을 가로막고 칸에도 안 맞았다 */}
+                          {r.to && (
+                            <>
+                              {down(r.toVia)}
+                              <button type="button" className="shrink-0 rounded-full border border-border bg-card px-3 py-2 text-sm font-semibold hover:border-action-primary focus-visible:outline-2 focus-visible:outline-line-focus" onClick={() => setGoal(r.to!.url)}>
+                                「{r.to.name}」 {labels.to}
+                              </button>
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>
