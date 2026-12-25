@@ -444,7 +444,7 @@ export function Canvas({ lane }: { lane: Lane }) {
         board.current?.scrollTo(0, 0);
         setFitting(true);
       }}><Maximize2 className="size-4" aria-hidden /></button>
-      <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
+      <span className="w-2" aria-hidden />
       <div role="group" aria-label={labels.devices} className="flex items-center gap-0.5">
         {devices.map(([w, label, Icon]) => (
           <button type="button" key={w} className={small} aria-label={labels[label]} title={`${labels[label]} ${w}`} aria-pressed={width === w} onClick={() => {
@@ -453,7 +453,7 @@ export function Canvas({ lane }: { lane: Lane }) {
           }}><Icon className="size-4" aria-hidden /></button>
         ))}
       </div>
-      <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />
+      <span className="w-2" aria-hidden />
 
       <button type="button" className="flex h-9 items-center gap-1 rounded-full px-2.5 whitespace-nowrap text-content-muted tabular-nums hover:bg-muted hover:text-content-strong focus-visible:outline-2 focus-visible:outline-line-focus" title={shooting ? labels.stop : labels.downloadTitle} onClick={download}>
         {shooting ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
