@@ -4,6 +4,21 @@ export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const fileName = (s: string) => s.replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim();
 
+// 흐름판 주소 ?capture-only=3-5,8 → 찍을 탭 폴더 번호(1부터). 없거나 읽을 수 없으면 null(전부 찍음).
+// 배포 뒤 바뀐 탭만 다시 찍을 때 쓴다(claude-config flow-zip --tabs). 폴더 번호는 전부 찍을 때와 같다
+export function captureOnly(text: string | null | undefined) {
+  if (!text) return null;
+  const picked = new Set<number>();
+  for (const part of String(text).split(",")) {
+    const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(part);
+    if (!m) continue;
+    const from = Number(m[1]);
+    const to = Number(m[2] ?? m[1]);
+    for (let n = Math.min(from, to); n <= Math.max(from, to) && n <= 999; n += 1) picked.add(n);
+  }
+  return picked.size ? picked : null;
+}
+
 export async function openTab() {
   const media = navigator.mediaDevices;
   if (!media?.getDisplayMedia) return null;

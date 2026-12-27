@@ -5,7 +5,7 @@ import { useContext } from "react";
 import { Settings } from "./settings";
 import { makeZip } from "./zip";
 
-import { Stopped, fileName, openTab, save, shootCard, wait } from "./flow-capture";
+import { Stopped, captureOnly, fileName, openTab, save, shootCard, wait } from "./flow-capture";
 import { Shot } from "./shot";
 import type { Lane, Screen, Tab } from "./types";
 
@@ -295,11 +295,15 @@ export function Canvas({ lane }: { lane: Lane }) {
       setFitting(false);
       preciseZoom.current = z;
       setZoom(z);
-      const total = lane.tabs.reduce((n, t) => n + countOf(t, width), 0);
+      // ?capture-only=3-5 이면 그 번호 탭 폴더만 찍는다. 폴더 번호는 전부 찍을 때와 같게 둔다
+      const only = captureOnly(new URLSearchParams(location.search).get("capture-only"));
+      const picks = (fi: number) => !only || only.has(fi + 1);
+      const total = lane.tabs.reduce((n, t, fi) => n + (picks(fi) ? countOf(t, width) : 0), 0);
       let done = 0;
       const shot = new Set<string>();
 
       for (const [fi, t] of lane.tabs.entries()) {
+        if (!picks(fi)) continue;
         pick(t.name);
         const want = countOf(t, width);
         const from = Date.now();
@@ -313,7 +317,7 @@ export function Canvas({ lane }: { lane: Lane }) {
           const png = await shootCard(c, el, video, () => (bar.current?.getBoundingClientRect().top ?? innerHeight) - 28, () => stopped, !shot.has(page));
           shot.add(page);
           const no = (n: number) => String(n + 1).padStart(2, "0");
-          files.push({ name: `${no(fi)}-${fileName(t.name)}/${no(ci)}-${fileName(c.dataset.title ?? "")}.png`, data: new Uint8Array(await png.arrayBuffer()) });
+          files.push({ name: `${no(fi)} ${fileName(t.name)}/${no(ci)} ${fileName(c.dataset.title ?? "")}.png`, data: new Uint8Array(await png.arrayBuffer()) });
         }
       }
       const now = new Date();
