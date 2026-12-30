@@ -534,7 +534,8 @@ export function Canvas({ lane }: { lane: Lane }) {
                 {below && <div data-col={c.card.url} className="flex shrink-0 flex-col items-start">{card(c.card)}</div>}
                 {below && c.rows.length > 0 && (
                   <>
-                    {spots[c.card.url] && (() => {
+                    {/* 자식 카드로 내려가는 선은 카드 위에 겹칠 수 있어 촬영하는 동안만 뺀다. */}
+                    {!shooting && spots[c.card.url] && (() => {
                       const s = spots[c.card.url];
                       const x = s.left + 28.5;
                       const y = s.side ? s.top : s.from;
