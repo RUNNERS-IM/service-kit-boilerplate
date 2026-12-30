@@ -470,7 +470,7 @@ export function Canvas({ lane }: { lane: Lane }) {
     <div className="relative flex min-h-0 flex-1 flex-col">
       {controls}
 
-      <div className="flex shrink-0 items-center border-b border-border pl-2 sm:pl-8">
+      <div className="flex shrink-0 items-center pl-2 sm:pl-8">
         <div ref={tabs} role="tablist" className="flex min-w-0 flex-1 gap-1 overflow-x-auto pr-4 [scrollbar-width:none]" aria-label={labels.tabs}
           onKeyDown={event => {
             const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
